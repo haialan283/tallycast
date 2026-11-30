@@ -1,6 +1,20 @@
 // Data connectors: pull rows [[label, value], ...] from external sources on an interval.
 // source = { type: 'manual'|'gsheet'|'rest'|'csv', url, file, labelCol, valueCol, path, labelKey, valueKey, pollSec, header }
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The app's own data folder (db.json holds API tokens) must never be readable through a CSV source.
+const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
+async function csvPath(file) {
+  const f = path.resolve(String(file).trim().replace(/^"|"$/g, ''));
+  if (!['.csv', '.tsv', '.txt'].includes(path.extname(f).toLowerCase())) throw new Error('Chỉ đọc file .csv, .tsv hoặc .txt');
+  // realpath on both sides: defeats symlinks/junctions and Windows 8.3 short names (C:\USERS~1\...).
+  const [real, dataReal] = await Promise.all([fs.realpath(f), fs.realpath(DATA_DIR).catch(() => DATA_DIR)]);
+  const rel = path.relative(dataReal.toLowerCase(), real.toLowerCase());
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('Không được đọc file trong thư mục data của StatCast');
+  return real;
+}
 
 // Detect the delimiter from the first line: Vietnamese Excel exports use ';' (comma is the decimal mark).
 function detectDelimiter(text) {
@@ -93,7 +107,7 @@ export async function pull(src) {
   if (src.type === 'gsheet' && !/^https?:\/\//.test(src.url.trim())) throw new Error('Link Google Sheets không hợp lệ');
   if (src.type === 'csv' && !String(src.file || '').trim()) throw new Error('Chưa nhập đường dẫn file');
   if (src.type === 'gsheet') return tableToRows(parseCSV(await fetchText(gsheetCsvUrl(src.url))), src);
-  if (src.type === 'csv') return tableToRows(parseCSV(await fs.readFile(src.file, 'utf8')), src);
+  if (src.type === 'csv') return tableToRows(parseCSV(await fs.readFile(await csvPath(src.file), 'utf8')), src);
   if (src.type === 'rest') {
     const data = getPath(JSON.parse(await fetchText(src.url)), src.path);
     const keys = String(src.valueKey || 'value').split(',').map((k) => k.trim()).filter(Boolean); // "kills,assists" -> multi-column

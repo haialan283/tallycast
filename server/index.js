@@ -47,7 +47,7 @@ function serveStatic(req, res, pathname) {
     let rel = decodeURIComponent(pathname.slice(prefix.length)) || '/index.html';
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.normalize(path.join(dir, rel));
-    if (!file.startsWith(dir)) break;
+    if (file !== dir && !file.startsWith(dir + path.sep)) break;
     return fs.stat(file, (err, st) => {
       if (err || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
       const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
@@ -953,7 +953,10 @@ const server = http.createServer(async (req, res) => {
     // FF Stats API (/api/v1/esports/*). Settings hold base URL + Bearer token; the token never goes back to the browser.
     if (p === '/api/ffapi/settings' && m === 'POST') {
       const b = await readJSON(req); const cur = store.db.settings.ffapi || {};
-      store.db.settings.ffapi = { baseUrl: String(b.baseUrl ?? cur.baseUrl ?? '').trim().replace(/\/+$/, ''), token: b.token === undefined || b.token === '••••' ? (cur.token || '') : String(b.token).trim() };
+      const baseUrl = String(b.baseUrl ?? cur.baseUrl ?? '').trim().replace(/\/+$/, '');
+      const keepToken = b.token === undefined || b.token === '••••';
+      // A saved token is only sent to the address it was entered for: changing the address without a new token clears it.
+      store.db.settings.ffapi = { baseUrl, token: keepToken ? (baseUrl === (cur.baseUrl || '') ? (cur.token || '') : '') : String(b.token).trim() };
       store.save(); return send(res, 200, ffapiPublic());
     }
     // GET /api/ffapi/candidates?mode=br|cs&kind=player|team&series=&round=&tournament=&start_date=&end_date=

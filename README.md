@@ -145,6 +145,13 @@ Cần server thống kê có endpoint `/api/v1/esports/clash/*`.
 
 Đóng gói Electron .exe · Xuất NDI · Khoá API bằng mã truy cập · LLM gợi ý chart + caption · Dữ liệu từ chat/vote khán giả · Hỗ trợ OBS/CasparCG.
 
+## Bảo mật và dữ liệu
+
+- Toàn bộ dữ liệu của bạn (graphic, đội, tuyển thủ, KV, ảnh/video, **token API**) nằm trong thư mục `data/`. Thư mục này **không** nằm trong repo (`.gitignore`). Không gửi `data/` hay bản build `--data` cho người khác.
+- Token FF Stats API chỉ lưu ở server, không bao giờ trả về trình duyệt, và chỉ được gửi tới đúng địa chỉ API đã nhập cùng token. Đổi địa chỉ API thì phải nhập lại token.
+- Nguồn CSV chỉ đọc file `.csv` / `.tsv` / `.txt` và không đọc được file trong thư mục `data/`.
+- Server mở trên mạng LAN (để vMix/OBS ở máy khác lấy được output) và **chưa có đăng nhập**: ai vào được cùng mạng đều mở được panel. Chỉ chạy trong mạng tin cậy, khi Windows Firewall hỏi thì chỉ cho phép **Private network**, không mở cổng 4000 ra Internet.
+
 ## Giấy phép
 
 Mã nguồn công khai theo **[PolyForm Noncommercial 1.0.0](LICENSE.md)**: dùng, sửa, fork miễn phí cho mục đích cá nhân, học tập, phi lợi nhuận. Dùng để kiếm tiền (show/giải đấu có thu phí hoặc tài trợ, agency, bán lại, làm dịch vụ) cần **giấy phép thương mại** từ tác giả. Chi tiết: [COMMERCIAL.md](COMMERCIAL.md).
