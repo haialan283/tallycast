@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>StatCast</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/400.css">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/600.css">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/800.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Stat<b>Cast</b></div>
+  <div class="onair" id="onairBar"></div>
+  <div class="spacer"></div>
+  <span class="role-badge" id="roleBadge">CHẾ ĐỘ NHẬP LIỆU</span>
+  <span class="conn" id="conn" title="Kết nối server">●</span>
+  <button class="ghost" data-open="mLinks">🔗 Link Output</button>
+  <button class="ghost" data-open="mMascot">📣 Character</button>
+  <button class="ghost" data-open="mTeams">👥 Đội</button>
+  <button class="ghost" data-open="mAssets">🖼 Assets</button>
+  <button class="ghost" data-open="mKV">🎨 KV & Font</button>
+  <button class="ghost op-only" data-open="mVmix">⚙ vMix</button>
+</header>
+
+<main class="layout">
+  <!-- 1. Graphic list -->
+  <aside class="col list">
+    <div class="col-head"><h2 title="Kéo thả để sắp thứ tự · F4 = TAKE mục tiếp theo">Rundown</h2><button class="small" id="btnNew">+ Tạo mới</button></div>
+    <div id="glist"></div>
+  </aside>
+
+  <!-- 2. Editor -->
+  <section class="col editor" id="editor">
+    <div class="field-row">
+      <input id="gName" class="name" placeholder="Tên graphic">
+      <span class="saved" id="saved"></span>
+      <button class="small danger-ghost" id="btnDelete" title="Xoá graphic">Xoá</button>
+    </div>
+
+    <div class="step"><span class="num">1</span> Hiển thị ở đâu?</div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="l3" title="Dải dưới màn hình">Lower Third</button>
+      <button data-mode="popup" title="Giữa màn hình">Popup</button>
+      <button data-mode="bug" title="Góc màn hình">Bug</button>
+    </div>
+
+    <div class="step"><span class="num">2</span> Số liệu</div>
+    <div class="tabs" id="srcTabs">
+      <button data-src="manual">Nhập tay</button>
+      <button data-src="gsheet">Google Sheets</button>
+      <button data-src="rest">API (JSON)</button>
+      <button data-src="csv">File CSV/Excel</button>
+      <button data-src="webhook">Webhook</button>
+      <button data-src="ffapi">FF Stats API</button>
+    </div>
+    <div class="src-pane" data-pane="manual">
+      <div class="grid-wrap"><table class="grid" id="grid"><thead></thead><tbody></tbody></table></div>
+      <div class="grid-tools"><button class="small" id="btnAddRow">+ Dòng</button><button class="small" id="btnAddCol">+ Cột</button><span class="tip" title="Copy vùng dữ liệu trong Excel/Sheets (cả dòng tiêu đề), bấm vào bảng rồi Ctrl+V">?</span></div>
+    </div>
+    <div class="src-pane" data-pane="gsheet">
+      <label>Link Google Sheets <span class="tip" title="Sheet phải được chia sẻ: Bất kỳ ai có đường liên kết đều xem được">?</span></label>
+      <input data-s="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+      <div class="row3"><div><label>Cột nhãn</label><input data-s="labelCol" placeholder="A"></div><div><label>Cột giá trị</label><input data-s="valueCol" placeholder="B"></div><div><label>Làm mới (giây)</label><input data-s="pollSec" type="number" placeholder="5"></div></div>
+      <label class="check"><input type="checkbox" data-s="header" checked> Dòng đầu là tiêu đề</label>
+    </div>
+    <div class="src-pane" data-pane="rest">
+      <label>URL API</label><input data-s="url" placeholder="https://.../stats.json">
+      <div class="row3"><div><label>Đường dẫn tới mảng</label><input data-s="path" placeholder="data.teams"></div><div><label>Trường nhãn</label><input data-s="labelKey" placeholder="name"></div><div><label>Trường giá trị</label><input data-s="valueKey" placeholder="score"></div></div>
+      <div class="row3"><div><label>Làm mới (giây)</label><input data-s="pollSec" type="number" placeholder="5"></div><div></div><div></div></div>
+    </div>
+    <div class="src-pane" data-pane="csv">
+      <label>Đường dẫn file CSV <span class="tip" title="File nằm trên máy chạy server. Excel: Lưu thành CSV">?</span></label><input data-s="file" placeholder="C:\data\diem.csv">
+      <div class="row3"><div><label>Cột nhãn</label><input data-s="labelCol" placeholder="A"></div><div><label>Cột giá trị</label><input data-s="valueCol" placeholder="B"></div><div><label>Làm mới (giây)</label><input data-s="pollSec" type="number" placeholder="3"></div></div>
+      <label class="check"><input type="checkbox" data-s="header" checked> Dòng đầu là tiêu đề</label>
+    </div>
+    <div class="src-pane" data-pane="ffapi">
+      <div class="seg mini" id="ffsMode"><button data-m="br">Battle Royale</button><button data-m="cs">Clash Squad</button></div>
+      <div id="ffsBR">
+        <div class="row3">
+          <div style="flex:2"><label>Giải</label><select id="ffsSeries"></select></div>
+          <div><label>Vòng</label><select id="ffsRound"></select></div>
+        </div>
+        <div class="row3">
+          <div><label>Xếp hạng theo</label><select id="ffsMetric"></select></div>
+          <div><label>Số tuyển thủ</label><input id="ffsLimit" type="number" min="1" max="50" placeholder="10"></div>
+        </div>
+        <label>Các cột số liệu</label><div class="ffcols" id="ffsCols"></div>
+      </div>
+      <div id="ffsCS" hidden>
+        <div class="row3">
+          <div style="flex:2"><label>Giải</label><select id="csTournament"></select></div>
+          <div><label>Hiển thị</label><select id="csView"><option value="standings">BXH đội</option><option value="players">Top tuyển thủ</option><option value="match">Tỷ số trận</option><option value="matchPlayers">Tuyển thủ trong trận</option></select></div>
+        </div>
+        <div class="row3">
+          <div class="cs-match" style="flex:2"><label>Trận <span class="tip" title="Trận mới nhất: tự chuyển sang trận mới khi giải có trận tiếp theo. Tỷ số trận dùng tốt với chart Đối đầu.">?</span></label><select id="csMatch"></select></div>
+          <div class="cs-players"><label>Xếp hạng theo</label><select id="csMetric"></select></div>
+          <div class="cs-limit"><label>Số dòng</label><input id="csLimit" type="number" min="1" max="50" placeholder="10"></div>
+        </div>
+        <label>Các cột số liệu</label><div class="ffcols" id="csCols"></div>
+      </div>
+      <div class="pick-box" id="ffPick">
+        <div class="pick-head">
+          <div class="seg mini" id="ffPickMode"><button data-p="top">Top N</button><button data-p="pick">Chọn đội / tuyển thủ</button></div>
+          <div class="seg mini" id="ffPickKind"><button data-k="player">Tuyển thủ</button><button data-k="team">Đội</button></div>
+        </div>
+        <div id="ffPickArea" hidden>
+          <input id="ffPickSearch" list="ffPickList" autocomplete="off" placeholder="Gõ tên để thêm…"><datalist id="ffPickList"></datalist>
+          <div class="pick-chips" id="ffPickChips"></div>
+        </div>
+      </div>
+      <div class="pick-box" id="ffRace" hidden>
+        <label>Bar race chạy theo <span class="tip" title="Các cột số liệu: mỗi chỉ số là 1 mốc. Game: mỗi trận của giải là 1 mốc (Game 1, 2, 3…). Ngày: mỗi ngày có trận là 1 mốc. Game/Ngày dùng chỉ số ở ô Xếp hạng theo (BXH đội: cột đầu tiên được tick).">?</span></label>
+        <div class="seg mini" id="ffRaceBy"><button data-r="metric">Các cột số liệu</button><button data-r="game">Game 1, 2, 3…</button><button data-r="day">Ngày</button></div>
+        <label class="check" id="ffRaceCumWrap"><input type="checkbox" id="ffRaceCum"> Cộng dồn qua các mốc</label>
+        <div class="muted" id="ffRaceNote" style="font-size:12px"></div>
+      </div>
+      <div class="row3">
+        <div><label>Nhãn</label><select id="ffsLabel"><option value="team.ign">ĐỘI.tên (HCM.Dragon)</option><option value="ign">Chỉ tên</option></select></div>
+        <div><label>Làm mới (giây)</label><input id="ffsPoll" type="number" min="15" placeholder="60"></div>
+      </div>
+    </div>
+    <div class="src-pane" data-pane="webhook">
+      <label>Hệ thống khác gửi dữ liệu vào địa chỉ này (POST, JSON hoặc CSV)</label>
+      <div class="link-row tight"><input readonly id="whUrl"><button class="small" id="whCopy">Copy</button></div>
+      <pre class="code" id="whEx"></pre>
+    </div>
+    <div class="src-status" id="srcStatus"></div>
+
+    <div class="step"><span class="num">3</span> Kiểu biểu đồ</div>
+    <div class="charts" id="charts"></div>
+    <div class="warn" id="warn"></div>
+    <div class="opts" id="opts">
+      <div class="opt" data-for="gauge"><label>Giá trị tối đa (để trống = tự tính)</label><input id="gMax" type="number" placeholder="100"></div>
+      <div class="opt" data-for="barrace"><label>Số giây mỗi mốc <span class="tip" title="Mỗi cột số liệu là 1 mốc (Vòng 1, Vòng 2…)">?</span></label><input id="gRaceSec" type="number" step="0.5" min="0.5" placeholder="2"></div>
+      <div class="opt" data-for="barrace"><label>&nbsp;</label><label class="check"><input type="checkbox" id="gLoop"> Lặp lại khi chạy hết</label></div>
+      <div class="opt" data-for="versus"><label>Kiểu đối đầu <span class="tip" title="Popup ≤ 6 chỉ số, L3 ≤ 3, Bug 1–3. Tên chỉ số ngắn. Số lớn nên bật Rút gọn. Màu 2 đội nên tương phản.">?</span></label><select id="gVsStyle">
+        <option value="auto">Tự động theo kích thước</option><option value="butterfly">Thanh đôi (từ giữa ra 2 bên)</option>
+        <option value="split">Thanh tỷ lệ (chia 1 thanh)</option><option value="numbers">Chỉ số lớn (gọn, hợp Bug)</option></select></div>
+      <div class="opt" data-for="versus"><label>Ảnh đội / tuyển thủ</label><select id="gVsImages">
+        <option value="auto">Tự động (logo cạnh tên, ảnh tuyển thủ 2 bên)</option><option value="header">Logo cạnh tên đội</option>
+        <option value="sides">Ảnh lớn 2 bên</option><option value="off">Không hiện ảnh</option></select></div>
+      <div class="opt" data-for="versus"><label>Màu đội A / đội B</label>
+        <div class="team-colors"><input type="color" id="gColorA"><input type="color" id="gColorB"><button class="small" id="gColorReset" title="Dùng màu của KV">Theo KV</button></div></div>
+      <div class="opt" data-for="versus"><label>&nbsp;</label><label class="check"><input type="checkbox" id="gCompact"> Rút gọn số (18,5K)</label></div>
+    </div>
+
+    <details class="decor-box" id="decorBox">
+      <summary class="decor-head">Ảnh / nhân vật 2 bên <span class="muted" id="decorSum"></span></summary>
+      <div class="row4">
+        <div><label>Bên trái</label><select id="gDecorL"></select></div>
+        <div><label>Bên phải</label><select id="gDecorR"></select></div>
+        <div><label>Cỡ <span id="gSideV"></span></label><input type="range" id="gSideSize" min="12" max="40" step="1"></div>
+        <div><label>Vị trí dọc <span id="gSideYV"></span></label><input type="range" id="gSideY" min="0" max="100" step="1"></div>
+      </div>
+      <div class="row4">
+        <div style="grid-column: span 2"><label>Lệch ngang <span id="gSideXV"></span></label><input type="range" id="gSideX" min="-50" max="50" step="1"></div>
+        <div style="grid-column: span 2"><label>&nbsp;</label><label class="check"><input type="checkbox" id="gFlipB"> Lật ảnh bên phải</label></div>
+      </div>
+    </details>
+
+    <div class="step"><span class="num">4</span> Nội dung & KV</div>
+    <label>Tiêu đề</label><input id="gTitle">
+    <div class="row3" id="nameOpts" hidden>
+      <div id="teamLabelWrap"><label>Tên đội</label><select id="gTeamLabel"><option value="data">Như trong dữ liệu</option><option value="short">Tên viết tắt (HCM)</option><option value="full">Tên đầy đủ (TP. Hồ Chí Minh)</option></select></div>
+      <div class="player-opt"><label>Tên tuyển thủ</label><select id="gPlayerLabel"><option value="data">Như trong dữ liệu</option><option value="full">ĐỘI.tên (HCM.Dragon)</option><option value="ign">Chỉ tên (Dragon)</option></select></div>
+      <div class="player-opt"><label>Ảnh tuyển thủ</label><select id="gPlayerImage"><option value="photo">Ảnh tuyển thủ (nếu có)</option><option value="logo">Logo đội</option></select></div>
+    </div>
+    <div class="row3">
+      <div style="flex:2"><label>Phụ đề</label><input id="gSubtitle"></div>
+      <div><label>Đơn vị</label><input id="gUnit" placeholder="đ, %, lượt"></div>
+      <div><label>KV</label><select id="gKv"></select></div>
+    </div>
+  </section>
+
+  <!-- 3. Preview + program -->
+  <section class="col output">
+    <div class="col-head"><h2>Xem trước</h2><span class="muted" id="pvMode"></span></div>
+    <div class="pv"><iframe id="pv" title="preview"></iframe></div>
+    <div class="actions">
+      <button class="take" id="btnTake">TAKE <kbd>F1</kbd></button>
+      <button class="upd" id="btnUpdate">UPDATE <kbd>F2</kbd></button>
+      <button class="out" id="btnOut">OUT <kbd>F3</kbd></button>
+    </div>
+    <button class="next" id="btnNext">▶ TAKE TIẾP THEO <span id="nextName"></span> <kbd>F4</kbd></button>
+    <label class="check" id="gAutoWrap"><input type="checkbox" id="gAuto"> Tự cập nhật lên sóng khi nguồn đổi</label>
+    <div class="status-line" id="progStatus"></div>
+    <details class="log"><summary>Nhật ký hoạt động</summary><div id="log"></div></details>
+  </section>
+</main>
+
+<!-- Modal: output links -->
+<div class="modal" id="mLinks"><div class="dialog">
+  <div class="dlg-head"><h3>Link Output</h3><button class="x" data-close>✕</button></div>
+  <p class="lead">Bấm <b>Copy</b> rồi dán vào <b>vMix</b> (Add Input → Web Browser) hoặc <b>OBS</b> (Browser Source), kích thước <b>1920 × 1080</b>.</p>
+  <div id="links"></div>
+  <details class="more"><summary>Mẹo cho chạy mượt</summary>
+    <ul class="howto">
+      <li>vMix: để input luôn nằm trên Overlay (L3 → 1, Bug → 2, Popup → 3); TAKE/OUT chạy animation trong trang.</li>
+      <li>OBS: tick <b>Use custom frame rate</b> = FPS của show, bật <b>Browser Source Hardware Acceleration</b>, không tick "Shutdown source when not visible".</li>
+      <li>Chỉ dùng link từ nút Copy; link của nút Xem thử có nền ô vuông, không trong suốt.</li>
+      <li>Thêm <code>&amp;debug=1</code> vào link để xem FPS/độ trễ.</li>
+    </ul>
+  </details>
+</div></div>
+
+<!-- Modal: KV & fonts -->
+<div class="modal" id="mKV"><div class="dialog wide">
+  <div class="dlg-head"><h3>KV & Font</h3><div class="kv-savebar" id="kvSaveBar"><span class="saved" id="kvSaved"></span><button class="small" id="kvRevertBtn" disabled>Huỷ thay đổi</button><button class="small take-ish" id="kvSaveBtn" disabled title="Lưu KV và áp dụng cho graphic đang On-Air">Lưu & áp dụng</button></div><button class="x" data-close>✕</button></div>
+  <div class="kv-layout">
+    <div class="kv-list">
+      <div id="kvList"></div>
+      <button class="small" id="btnKvNew">+ KV mới (nhân bản)</button>
+    </div>
+    <div class="kv-edit">
+      <label>Tên KV</label><input id="kvName">
+      <div class="colors" id="kvColors"></div>
+      <label>Bảng màu chuỗi (series)</label><div class="series" id="kvSeries"></div>
+      <div class="row3">
+        <div><label>Độ đậm nền màu KV <span id="kvOpV"></span></label><input type="range" id="kvOpacity" min="0" max="1" step="0.01"></div>
+        <div><label>Bo góc <span id="kvRadV"></span></label><input type="range" id="kvRadius" min="0" max="40" step="1"></div>
+        <div><label>&nbsp;</label><label class="check"><input type="checkbox" id="kvUpper"> Tiêu đề viết hoa</label></div>
+      </div>
+      <div class="row3">
+        <div><label>Font tiêu đề</label><select id="kvFontTitle"></select></div>
+        <div><label>Font nội dung</label><select id="kvFontBody"></select></div>
+      </div>
+      <div class="sample" id="kvSample"><div class="s-title">TỔNG KẾT VÒNG BẢNG – ĐỘI MẠNH NHẤT</div><div class="s-body">Tiếng Việt: Ầ Ẫ Ợ ữ ỷ đ Đ — 0123456789</div></div>
+      <label>Logo (PNG/SVG nền trong suốt)</label>
+      <div class="logo-row"><img id="kvLogoImg" alt=""><input type="file" id="kvLogoFile" accept=".png,.svg,.webp,.jpg,.jpeg"><button class="small" id="kvLogoRemove">Bỏ logo</button></div>
+      <h4>Import KV / overlay → tự lấy màu</h4>
+      <div class="logo-row"><input type="file" id="kvImport" accept=".png,.jpg,.jpeg,.webp"><button class="small" id="kvFromBg" title="Phân tích ảnh nền đang dùng">Lấy màu từ ảnh nền hiện tại</button></div>
+      <label class="check"><input type="checkbox" id="kvImportBg" checked> Dùng ảnh vừa import làm nền khung (kiểu hiển thị đang chọn bên phải)</label>
+      <div class="kv-pal" id="kvPal" hidden>
+        <div class="pal-swatches"></div>
+        <div class="pal-roles"></div>
+        <div class="pal-series"></div>
+        <div class="actions-row"><button class="small" id="kvPalCancel">Bỏ qua</button><button class="small take-ish" id="kvPalApply">Áp dụng vào KV</button></div>
+      </div>
+      <div class="actions-row"><button class="small danger-ghost" id="btnKvDelete">Xoá KV này</button></div>
+    </div>
+    <div class="kv-side">
+      <div class="seg mini" id="kvModeSeg"><button data-m="l3">Lower Third</button><button data-m="popup">Popup</button><button data-m="bug">Bug</button></div>
+      <div class="pv small"><iframe id="kvPv" title="kv preview"></iframe></div>
+      <div class="hint">Kéo khung để di chuyển, kéo góc xanh để đổi cỡ.</div>
+
+      <h4>Bố cục <span class="muted" id="lyModeName"></span></h4>
+      <div class="row4">
+        <div><label>X</label><input type="number" data-ly="x"></div>
+        <div><label>Y</label><input type="number" data-ly="y"></div>
+        <div><label>Rộng</label><input type="number" data-ly="w"></div>
+        <div><label>Cao</label><input type="number" data-ly="h"></div>
+      </div>
+      <div class="align-row" id="lyAlign">
+        <button class="small" data-al="tl" title="Góc trên trái">↖</button><button class="small" data-al="tc" title="Giữa trên">↑</button><button class="small" data-al="tr" title="Góc trên phải">↗</button>
+        <button class="small" data-al="c" title="Giữa màn hình">⊙</button>
+        <button class="small" data-al="bl" title="Góc dưới trái">↙</button><button class="small" data-al="bc" title="Giữa dưới">↓</button><button class="small" data-al="br" title="Góc dưới phải">↘</button>
+        <button class="small" id="lyReset" title="Về vị trí, kích thước mặc định">Mặc định</button>
+      </div>
+      <label>Cỡ chữ <span id="lyScaleV"></span></label><input type="range" id="lyScale" min="0.5" max="2" step="0.05">
+
+      <h4>Ảnh nền (PNG)</h4>
+      <div class="logo-row"><img id="lyBgImg" alt=""><input type="file" id="lyBgFile" accept=".png,.webp,.jpg,.jpeg,.svg"><button class="small" id="lyBgRemove">Bỏ ảnh</button></div>
+      <div class="row3">
+        <div><label>Hoặc video nền (từ Assets)</label><select id="lyBgVideo"><option value="">— Không dùng video —</option></select></div>
+        <div><label>Độ đậm ảnh/video nền <span id="lyBgOpV"></span></label><input type="range" id="lyBgOpacity" min="0" max="1" step="0.05"></div>
+      </div>
+      <div class="row3">
+        <div><label>Cách hiển thị ảnh</label><select id="lyBgFit"><option value="stretch">Kéo giãn vừa khung</option><option value="cover">Phủ kín (cắt bớt)</option><option value="contain">Vừa khung (giữ tỉ lệ)</option></select></div>
+        <div><label>&nbsp;</label><label class="check"><input type="checkbox" id="lyHideBg"> Ẩn nền màu KV</label></div>
+      </div>
+      <label>Lề nội dung, px (trên · phải · dưới · trái)</label>
+      <div class="row4"><input type="number" data-inset="0"><input type="number" data-inset="1"><input type="number" data-inset="2"><input type="number" data-inset="3"></div>
+      <label class="check"><input type="checkbox" id="lyShowHead"> Hiện dòng tiêu đề (tắt nếu ảnh nền đã có sẵn tiêu đề)</label>
+      <h4>Độ dễ đọc (áp dụng cho cả KV)</h4>
+      <div class="row3">
+        <div><label>Nền hàng sau chữ/thanh</label><select id="rdPlate"><option value="auto">Tự động (bật khi có ảnh nền)</option><option value="on">Luôn bật</option><option value="off">Tắt</option></select></div>
+        <div><label>Đổ bóng chữ</label><select id="rdShadow"><option value="auto">Tự động (bật khi có ảnh nền)</option><option value="on">Luôn bật</option><option value="off">Tắt</option></select></div>
+      </div>
+      <label>Độ đậm nền hàng <span id="rdOpV"></span></label><input type="range" id="rdOpacity" min="0.2" max="0.95" step="0.05">
+      <details class="explain"><summary>Safe zone là gì?</summary>
+        Safe zone (vùng an toàn) là phần khung hình chắc chắn hiển thị đủ trên mọi màn hình: chừa 5% mỗi cạnh, tức 96px trái/phải và 54px trên/dưới ở 1920×1080.
+        Đặt graphic trong vùng này để không bị TV cắt mép (overscan), không bị nút điều khiển, khung chat hay logo của YouTube/Facebook che, và không dính mép khi người xem dùng điện thoại.
+        Trong ô xem trước, safe zone là khung nét đứt màu xanh lá.
+      </details>
+
+      <h4>Font</h4>
+      <div id="fontList"></div>
+      <div class="upload">
+        <label>Import font (.ttf, .otf, .woff, .woff2)</label>
+        <input id="fontFamily" placeholder="Tên font (vd: SVN-Gilroy)">
+        <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2">
+        <div class="hint">Nên dùng font có dấu tiếng Việt. Mỗi file là 1 độ đậm.</div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Modal: vMix -->
+<div class="modal" id="mVmix"><div class="dialog">
+  <div class="dlg-head"><h3>Kết nối vMix</h3><button class="x" data-close>✕</button></div>
+  <div class="row3"><div style="flex:2"><label>Địa chỉ vMix (IP:port)</label><input id="vmHost" placeholder="127.0.0.1:8088"></div><div><label>&nbsp;</label><button id="btnVmTest" style="width:100%">Kiểm tra</button></div></div>
+  <div class="hint">Trong vMix bật <b>Settings → Web Controller</b> (port mặc định 8088).</div>
+  <div id="vmInfo" class="vm-info"></div>
+  <label class="check"><input type="checkbox" id="vmAuto"> Tự bật/tắt overlay trên vMix khi bấm TAKE / OUT</label>
+  <table class="vm-map"><thead><tr><th>Kiểu</th><th>Input trong vMix</th><th>Overlay</th></tr></thead><tbody id="vmMap"></tbody></table>
+</div></div>
+
+<!-- Modal: team registry -->
+<div class="modal" id="mTeams"><div class="dialog wide">
+  <div class="dlg-head"><h3>Danh bạ đội <span class="muted" id="tmCount"></span></h3><button class="x" data-close>✕</button></div>
+  <div class="tabs" id="tmTabs"><button data-tm="teams" class="on">Đội</button><button data-tm="players">Tuyển thủ <span class="muted" id="plCount"></span></button><button data-tm="api">FF Stats API</button></div>
+  <div class="tm-pane" data-tmp="players" hidden>
+    <div class="team-tools">
+      <button class="small" id="plAdd">+ Thêm tuyển thủ</button>
+      <button class="small" id="plPasteToggle">Dán từ Excel</button>
+      <button class="small" id="plSync">Đồng bộ từ FF Stats API</button>
+      <select id="plFilter" class="small-select"><option value="">Tất cả đội</option></select>
+    </div>
+    <div class="team-paste" id="plPaste" hidden>
+      <textarea id="plPasteText" placeholder="Mỗi dòng 1 tuyển thủ (copy từ Excel, cột cách nhau bằng Tab). Hai cách viết:&#10;HCM.Dragon ⇥ UID ⇥ Vai trò&#10;HCM ⇥ Dragon ⇥ UID ⇥ Vai trò"></textarea>
+      <button class="small" id="plPasteApply">Nhập vào danh bạ</button>
+    </div>
+    <div class="hint">Tên trên sóng: <code>ĐỘI.tên</code> (vd. HCM.Dragon) hoặc UID.</div>
+    <div class="teams-wrap"><table class="teams"><thead><tr><th>Ảnh</th><th>Đội</th><th>Tên (IGN)</th><th>Nhãn trên sóng</th><th>UID</th><th>Vai trò</th><th>Bí danh</th><th></th></tr></thead><tbody id="plBody"></tbody></table></div>
+  </div>
+  <div class="tm-pane" data-tmp="api" hidden>
+    <div class="hint">API thống kê esports (REST <code>/api/v1/esports/*</code>) · xác thực bằng token Bearer</div>
+    <div class="row3">
+      <div style="flex:2"><label>Địa chỉ API</label><input id="ffBase" placeholder="https://stats.example.com"></div>
+      <div><label>Token (Bearer)</label><input id="ffToken" type="password" placeholder="Token API"></div>
+    </div>
+    <div class="team-tools" style="margin-top:10px"><button class="small" id="ffSave">Lưu</button><button class="small" id="ffTest">Kiểm tra kết nối</button><span class="muted" id="ffStatus"></span></div>
+    <div class="row3">
+      <div><label>Giải BR</label><select id="ffSeries"><option value="">— Bấm "Kiểm tra kết nối" để tải danh sách —</option></select></div>
+      <div><label>Vòng</label><select id="ffRound"><option value="">Tất cả vòng</option></select></div>
+      <div><label>&nbsp;</label><button class="small" id="ffSyncRoster" style="width:100%" title="Chỉ thêm/cập nhật, không xoá, không đổi màu đội">Đồng bộ đội + tuyển thủ</button></div>
+    </div>
+    <div class="row3">
+      <div style="flex:2"><label>Giải Clash Squad</label><select id="ffCsTournament"><option value="">— Bấm "Kiểm tra kết nối" —</option></select></div>
+      <div><label>&nbsp;</label><button class="small" id="ffCsSync" style="width:100%" title="Chỉ thêm/cập nhật, không xoá, không đổi màu đội">Đồng bộ đội + tuyển thủ CS</button></div>
+    </div>
+  </div>
+  <div class="tm-pane" data-tmp="teams">
+  <div class="team-tools">
+    <button class="small" id="tmAdd">+ Thêm đội</button>
+    <button class="small" id="tmFromLogos">Tạo từ logo trong Thư viện</button>
+    <button class="small" id="tmPasteToggle">Dán từ Excel</button>
+    <button class="small" id="tmAutoColor">Lấy màu từ logo cho đội chưa có màu</button>
+    <button class="small" id="tmKvColors">Gợi ý màu đội theo KV</button>
+  </div>
+  <div class="kv-pal" id="tmSuggest" hidden>
+    <div class="sg-info hint"></div><div class="sg-list pal-roles"></div>
+    <div class="actions-row"><button class="small" id="tmSuggestCancel">Huỷ</button><button class="small take-ish" id="tmSuggestApply">Áp dụng màu này cho các đội</button></div>
+  </div>
+  <div class="team-paste" id="tmPaste" hidden>
+    <textarea id="tmPasteText" placeholder="Mỗi dòng 1 đội, các cột cách nhau bằng Tab (copy từ Excel):&#10;Tên đầy đủ ⇥ Viết tắt ⇥ Màu (#ff7a00, tuỳ chọn) ⇥ Bí danh (tuỳ chọn)&#10;TP. Hồ Chí Minh	HCM	#ff7a00	TP.HCM, Hồ Chí Minh&#10;Cần Thơ	CTH"></textarea>
+    <button class="small" id="tmPasteApply">Nhập vào danh bạ</button>
+  </div>
+  <div class="hint">Nhãn trùng Tên, Viết tắt hoặc Bí danh sẽ tự dùng logo, màu và nhân vật của đội.</div>
+  <div class="teams-wrap"><table class="teams"><thead><tr><th>Logo</th><th>Tên đầy đủ</th><th>Viết tắt</th><th>Bí danh</th><th>Màu đội</th><th>Nhân vật / ảnh tuyển thủ</th><th></th></tr></thead><tbody id="tmBody"></tbody></table></div>
+  </div>
+</div></div>
+
+<!-- Modal: asset library -->
+<div class="modal" id="mAssets"><div class="dialog wide">
+  <div class="dlg-head"><h3>Thư viện Assets</h3><button class="x" data-close>✕</button></div>
+  <div class="asset-up">
+    <label class="drop" id="assetDrop"><input type="file" id="assetFiles" multiple accept=".png,.jpg,.jpeg,.webp,.svg,.webm,.mp4,.mov">
+      <b>Kéo thả file vào đây</b> hoặc bấm để chọn · PNG, WebP, SVG, JPG, WebM, MP4<span id="movNote"></span></label>
+    <div><label>Loại khi tải lên</label><select id="assetKindNew"><option value="">Tự nhận (ảnh → Logo, video → Video)</option><option value="logo">Logo đội</option><option value="player">Ảnh tuyển thủ (tách nền)</option><option value="video">Video</option><option value="other">Khác</option></select></div>
+  </div>
+  <div class="upbar" id="assetUpBar" hidden><i></i><span></span></div>
+  <div class="hint">Đặt <b>Tên</b> hoặc <b>Bí danh</b> trùng nhãn dữ liệu để tự gắn ảnh. Ảnh tuyển thủ: PNG tách nền. Video: WebM/MP4/MOV.</div>
+  <div class="asset-grid" id="assetGrid"></div>
+</div></div>
+
+<!-- Modal: Character callouts -->
+<div class="modal" id="mMascot"><div class="dialog wide">
+  <div class="dlg-head"><h3>📣 Character</h3><button class="x" data-close>✕</button></div>
+  <div class="mc-cols">
+    <div>
+      <div class="mc-out" id="mcOut"></div>
+      <div class="mc-now" id="mcNow"></div>
+      <div class="row3">
+        <div style="flex:0 0 160px"><label>Nhãn</label><input id="mcKicker" maxlength="40"></div>
+        <div><label>Số liệu <span class="tip" title="{1} = tên dòng 1 · {1.v} = số chính dòng 1 · {2.3} = cột 3 dòng 2 · {title} = tiêu đề">?</span></label><select id="mcGraphic"></select></div>
+      </div>
+      <label>Nội dung <small id="mcCount"></small></label>
+      <textarea id="mcText" rows="2" maxlength="160" placeholder="{1} dẫn đầu với {1.v} hạ gục!"></textarea>
+      <div class="mc-preview" id="mcPreview"></div>
+      <div class="mc-actions"><button class="take" id="mcPlay" title="Ctrl+Enter">▶ PHÁT</button><button id="mcSave">💾 Lưu</button></div>
+      <h4 title="Alt+1…9">Câu soạn sẵn</h4>
+      <div id="mcList" class="mc-list"></div>
+    </div>
+    <div>
+      <h4 style="margin-top:0">Character</h4>
+      <div id="mcProfiles" class="mc-profiles"></div>
+      <div class="row3" style="align-items:flex-end">
+        <div><label>Tạo từ video <span class="tip" title="Video nền trong suốt: chạy vào → tạo dáng → đứng yên">?</span></label><select id="mcAsset"></select></div>
+        <div style="flex:0 0 auto"><button id="mcCreate">+ Tạo</button></div>
+      </div>
+      <h4>Mặc định</h4>
+      <div class="row3">
+        <div><label>Góc neo</label><select id="mcCorner"><option value="br">Dưới phải</option><option value="bl">Dưới trái</option><option value="tr">Trên phải</option><option value="tl">Trên trái</option></select></div>
+        <div><label>Rời đi</label><select id="mcExit"><option value="slide">Chạy ra mép</option><option value="pop">Bật lên</option><option value="fade">Mờ dần</option></select></div>
+      </div>
+      <div class="row3">
+        <div><label>Cỡ <small id="mcSizeV"></small></label><input type="range" id="mcSize" min="0.4" max="1.6" step="0.05"></div>
+        <div><label title="0 = theo độ dài câu">Giữ (giây)</label><input type="number" id="mcHold" min="0" max="20" step="0.5"></div>
+      </div>
+      <div class="row3">
+        <div><label>Màu</label><input type="color" id="mcAccent"></div>
+        <div><label>Nhãn mặc định</label><input id="mcKickerDef" maxlength="40"></div>
+      </div>
+      <div class="hint"><button class="small" id="mcPreviewOut">Xem output</button><button class="small" id="mcLab">Phòng thử</button></div>
+    </div>
+  </div>
+  <h4 title="Kéo, hoặc phím mũi tên (Shift = 10px)">Vị trí</h4>
+  <div class="mc-pos">
+    <div class="mc-stage" id="mcStage" tabindex="0" title="Kéo để đặt vị trí · phím mũi tên (Shift = 10px)">
+      <div class="mc-safe"></div>
+      <div class="mc-ghost" id="mcGhost"><img id="mcGhostImg" alt=""></div>
+      <div class="mc-charbox" id="mcCharBox"></div>
+      <div class="mc-bub" id="mcBub"><b>THÔNG BÁO</b>Câu mẫu</div>
+      <div class="mc-coord" id="mcCoord"></div>
+    </div>
+    <div class="mc-pos-tools">
+      <label>Ảnh layout <span class="tip" title="Chỉ hiện ở đây, không lên sóng">?</span></label>
+      <select id="mcRef"></select>
+      <label class="small-file"><input type="file" id="mcRefFile" accept="image/*" hidden><span class="btnlike">Tải ảnh lên…</span></label>
+      <div class="row3"><div><label>X</label><input type="number" id="mcOffX" step="1"></div><div><label>Y</label><input type="number" id="mcOffY" step="1"></div></div>
+      <label>Bóng thoại</label><select id="mcBubbleSide"><option value="auto">Tự động</option><option value="left">Bên trái</option><option value="right">Bên phải</option></select>
+      <label>Xuất hiện</label><select id="mcEntry"><option value="edge">Từ mép màn hình</option><option value="clip">Theo clip</option><option value="fade">Hiện dần</option></select>
+      <div class="hint"><button class="small" id="mcPosReset">Về góc</button><span id="mcPosNote"></span></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="picker" id="imgPicker"></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

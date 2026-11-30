@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>StatCast Output</title>
+<meta name="viewport" content="width=1920, height=1080">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/400.css">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/800.css">
+<link rel="stylesheet" href="render.css">
+</head>
+<body>
+<div id="stage">
+  <div id="card" class="card">
+    <div class="bglayer" id="bglayer"></div>
+    <div class="head">
+      <div class="accent"></div>
+      <div class="titles"><div class="title" id="title"></div><div class="subtitle" id="subtitle"></div></div>
+      <img class="logo" id="logo" alt="">
+    </div>
+    <div class="body">
+      <div class="decor" id="decor"></div>
+      <div class="chart" id="chart"></div>
+      <div class="big" id="big"><span id="bigval">0</span><span class="unit" id="bigunit"></span></div>
+      <div class="lb" id="lb"></div>
+      <div class="vs" id="vs"></div>
+    </div>
+    <div class="rz" id="rz" title="Kéo để đổi kích thước"></div>
+  </div>
+  <div class="sizebox" id="sizebox"></div>
+  <div id="debug"></div>
+</div>
+<script src="/vendor/echarts/echarts.min.js"></script>
+<script src="/vendor/gsap/gsap.min.js"></script>
+<script src="render.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# dependencies & runtime
+node_modules/
+runtime/
+tools/
+
+# user data: graphics, teams, KV, uploaded assets, API tokens
+data/
+*.log
+
+# build output
+dist/
+
+# local secrets
+.env
+.env.*
+*.pem
+*secret*

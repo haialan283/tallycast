@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>StatCast Character</title>
+<meta name="viewport" content="width=1920, height=1080">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/400.css">
+<link rel="stylesheet" href="/vendor/fontsource/be-vietnam-pro/800.css">
+<style>
+  /* Mascot callout output. Panel: 🐤 Nhân vật. Lab: ?ui=1 */
+  :root { --accent: #e8322d; --ink: #1b1b22; --paper: #ffffff; --kicker: #ffc21a; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; font-family: 'Be Vietnam Pro', sans-serif; }
+  body.ui { background: repeating-conic-gradient(#5b6b80 0 25%, #4a586b 0 50%) 0 0 / 40px 40px; }
+  #stage { position: absolute; inset: 0; }
+  .mascot { position: absolute; visibility: hidden; }
+  .mascot video { width: 100%; height: 100%; display: block; }
+  .mascot.flip video { transform: scaleX(-1); }
+  .bubble { position: absolute; visibility: hidden; max-width: 560px; min-width: 220px; box-sizing: border-box;
+    background: var(--paper); color: var(--ink); border-radius: 22px; padding: 18px 26px 20px; border: 5px solid var(--accent);
+    box-shadow: 0 10px 0 rgba(0,0,0,.18); transform-origin: var(--ox, 100%) 70%; }
+  .bubble::after { content: ''; position: absolute; top: 46%; width: 0; height: 0; border: 18px solid transparent; }
+  .bubble.tail-r::after { right: -40px; border-left: 22px solid var(--accent); }
+  .bubble.tail-l::after { left: -40px; border-right: 22px solid var(--accent); }
+  .kicker { display: inline-block; font-weight: 800; font-size: 20px; letter-spacing: .08em; text-transform: uppercase;
+    background: var(--accent); color: #fff; padding: 2px 12px; border-radius: 8px; margin-bottom: 8px; }
+  .kicker:empty { display: none; }
+  .msg { font-weight: 800; font-size: 34px; line-height: 1.22; }
+  .msg .w { display: inline-block; white-space: pre; }
+  #ui { position: absolute; left: 24px; top: 24px; width: 380px; background: rgba(15,18,26,.92); color: #e8ecf3; border-radius: 12px;
+    padding: 16px; font-size: 14px; display: none; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+  body.ui #ui { display: block; }
+  #ui label { display: block; margin: 8px 0 3px; color: #9aa6b8; font-size: 12px; }
+  #ui input, #ui select, #ui textarea { width: 100%; box-sizing: border-box; background: #232838; color: #fff; border: 1px solid #3a4258; border-radius: 6px; padding: 6px 8px; font: inherit; }
+  #ui .row { display: flex; gap: 8px; } #ui .row > div { flex: 1; }
+  #ui button { margin-top: 12px; width: 100%; padding: 10px; font-weight: 800; font-size: 15px; border: 0; border-radius: 8px; background: #e8322d; color: #fff; cursor: pointer; }
+  #ui .hint { margin-top: 8px; color: #7d889c; font-size: 12px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="mascot" id="mascot"><video id="vid" muted playsinline preload="auto"></video></div>
+  <div class="bubble" id="bubble"><div class="kicker" id="kicker"></div><div class="msg" id="msg"></div></div>
+</div>
+<div id="ui">
+  <b>Character · phòng thử</b>
+  <label>Nhãn nhỏ</label><input id="f-kicker" value="Thông báo">
+  <label>Nội dung (ngắn, 1–2 dòng)</label><textarea id="f-text" rows="2">FL.THEGOD vừa cán mốc 10 hạ gục!</textarea>
+  <div class="row">
+    <div><label>Góc</label><select id="f-corner"><option value="br">Dưới phải</option><option value="bl">Dưới trái</option><option value="tr">Trên phải</option><option value="tl">Trên trái</option></select></div>
+    <div><label>Kiểu rời đi</label><select id="f-exit"><option value="slide">Chạy ra mép</option><option value="pop">Bật lên, biến mất</option><option value="fade">Mờ dần</option></select></div>
+  </div>
+  <div class="row">
+    <div><label>Cỡ nhân vật</label><input id="f-size" type="number" step="0.05" value="0.9"></div>
+    <div><label>Giữ (giây, 0 = tự tính)</label><input id="f-hold" type="number" step="0.5" value="0"></div>
+  </div>
+  <button id="go">▶ Chạy (phím Space)</button>
+  <div class="hint">Link cho vMix (nền trong suốt): bỏ <code>ui=1</code>, thêm <code>&amp;autoplay=1&amp;repeat=15</code> để tự lặp mỗi 15 giây khi test.</div>
+</div>
+<script src="/vendor/gsap/gsap.min.js"></script>
+<script type="module">
+import { mascotLayout, bubbleSpot, MARGIN } from '/shared/mascot-layout.js';
+// Output page for mascot callouts. Two ways to run it:
+//   output (vMix/OBS): /render/mascot.html  — connects to the server, plays whatever the panel queues (🐤 Nhân vật)
+//   lab:               /render/mascot.html?ui=1  — local controls, nothing goes to the server
+// The clip profile (cue points + where the character ends up in the frame) comes from the server's analysis.
+// Fallback profile = Char4b measured by hand (lab use before any character is set up).
+const FALLBACK = { src: '/assets/library/char4b-mascot.webm', w: 744, h: 480, cues: { enterAt: 4.0, loopA: 5.5, loopB: 9.8 },
+  box: { x1: 155, x2: 435, y1: 43, y2: 463 }, head: 0.24, runsFrom: 'right' };
+const q = new URLSearchParams(location.search);
+const LAB = q.has('ui') || q.has('autoplay');
+const $ = (id) => document.getElementById(id);
+if (q.has('ui') || q.has('checker')) document.body.classList.add('ui');
+if (q.has('ui') || q.has('checker')) {
+  // preview on a small screen: fit the 1920x1080 stage into the window (the vMix link stays 1:1)
+  const fit = () => { const z = Math.min(1, innerWidth / 1920, innerHeight / 1080); document.body.style.zoom = z; if ($('ui')) $('ui').style.zoom = 1 / Math.max(z, 0.5); };
+  addEventListener('resize', fit); addEventListener('DOMContentLoaded', fit);
+}
+if (q.get('accent')) document.documentElement.style.setProperty('--accent', q.get('accent'));
+
+const vid = $('vid'), box = $('mascot'), bub = $('bubble');
+let P = null;                                      // active clip profile
+function setProfile(p) {
+  P = p && p.src ? p : (P || FALLBACK);
+  const src = new URL(P.src, location.href).href;
+  if (vid.src !== src) { vid.src = src; vid.load(); }
+}
+gsap.ticker.lagSmoothing(0);   // stay in sync with the video clock even if a frame is late
+let tl = null, running = false, loopOn = false, playId = 0, current = null;
+// safety net if a frame callback was missed and the clip reached its end: back into the idle loop
+vid.addEventListener('ended', () => { if (running && loopOn) { vid.currentTime = P.cues.loopA; vid.play().catch(() => {}); } });
+
+function layout(o) {
+  const g = mascotLayout(P, o);
+  Object.assign(box.style, { left: g.left + 'px', top: g.top + 'px', width: g.W + 'px', height: g.H + 'px' });
+  box.classList.toggle('flip', g.flip);
+  return g;
+}
+function placeBubble(g) {
+  bub.classList.toggle('tail-r', g.bubbleLeft); bub.classList.toggle('tail-l', !g.bubbleLeft);
+  bub.style.setProperty('--ox', g.bubbleLeft ? '100%' : '0%');
+  bub.style.visibility = 'hidden'; bub.style.left = '0px'; bub.style.top = '0px';
+  const p = bubbleSpot(g, bub.offsetWidth, bub.offsetHeight); // layout px (unaffected by preview zoom)
+  bub.style.left = p.x + 'px'; bub.style.top = p.y + 'px';
+}
+function words(text) {
+  const m = $('msg'); m.textContent = '';
+  for (const part of text.split(/(\s+)/)) { if (!part) continue; const s = document.createElement('span'); s.className = 'w'; s.textContent = part; m.appendChild(s); }
+  return m.querySelectorAll('.w');
+}
+// idle loop: jump back from loopB to loopA (frame callbacks for precision + a timer so it never depends on rAF alone)
+function watchLoop(id) {
+  const check = () => { if (running && loopOn && vid.currentTime >= P.cues.loopB) vid.currentTime = P.cues.loopA; };
+  const frame = () => { if (!running || id !== playId) return; check(); vid.requestVideoFrameCallback?.(frame); };
+  frame();
+  const iv = setInterval(() => (running && id === playId ? check() : clearInterval(iv)), 15);
+}
+const waitTime = (t, id) => new Promise((res) => {
+  const iv = setInterval(() => { if (id !== playId) { clearInterval(iv); res(false); } else if (vid.currentTime >= t || vid.ended) { clearInterval(iv); res(true); } }, 10);
+});
+function finish() {
+  running = false; vid.pause(); box.style.visibility = 'hidden'; bub.style.visibility = 'hidden';
+  const done = current; current = null;
+  if (done?.id) send({ type: 'mascot-done', id: done.id });
+}
+function exitTween(t, g, o) {
+  const dir = g.right ? 1 : -1;
+  if (o.exit === 'slide') t.to(box, { x: dir * (g.right ? 1920 - g.charL + 40 : g.charR + 40), duration: 0.55, ease: 'power2.in' }, '-=0.05');
+  else if (o.exit === 'pop') t.to(box, { y: -40, duration: 0.18, ease: 'power2.out' }).to(box, { y: 30, scale: 0.4, opacity: 0, transformOrigin: '50% 90%', duration: 0.3, ease: 'power2.in' });
+  else t.to(box, { opacity: 0, duration: 0.5 });
+}
+
+async function play(o) {
+  const id = ++playId;
+  if (tl) tl.kill();
+  if (current && current.id && current.id !== o.id) send({ type: 'mascot-done', id: current.id }); // replaced mid-way
+  current = o;
+  if (o.accent) document.documentElement.style.setProperty('--accent', o.accent);
+  gsap.set([box, bub], { clearProps: 'transform,opacity' });
+  $('kicker').textContent = o.kicker || '';
+  const ws = words(o.text || '');
+  const g = layout(o); placeBubble(g); current.g = g;
+  const hold = o.hold > 0 ? o.hold : Math.min(8, Math.max(3, 1.2 + (o.text || '').length * 0.07));
+  running = true; loopOn = false;
+  vid.currentTime = 0; box.style.visibility = 'visible';
+  const entry = o.entry || 'edge', runFor = Math.max(0.3, (P.cues.enterAt || 1) * 0.85);
+  if (entry === 'edge' && g.entryGap > 4) gsap.fromTo(box, { x: (g.right ? 1 : -1) * (g.entryGap + 20) }, { x: 0, duration: runFor, ease: 'power1.out' });
+  else if (entry === 'fade' || (entry === 'edge' && P.runsFrom === 'none')) gsap.fromTo(box, { opacity: 0 }, { opacity: 1, duration: 0.35 });
+  try { await vid.play(); } catch (e) { console.warn(e); }
+  watchLoop(id);
+  if (!(await waitTime(P.cues.enterAt, id))) return;
+  loopOn = true;
+  bub.style.visibility = 'visible';
+  tl = gsap.timeline();
+  tl.fromTo(bub, { scale: 0.2, opacity: 0, rotate: g.bubbleLeft ? 6 : -6 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.45, ease: 'back.out(2.2)' })
+    .from(ws, { opacity: 0, y: 14, duration: 0.25, stagger: 0.045, ease: 'power2.out' }, '-=0.15')
+    .to(bub, { scale: 0.6, opacity: 0, duration: 0.25, ease: 'back.in(2)' }, `+=${hold}`);
+  exitTween(tl, g, o);
+  tl.call(() => { if (id === playId) finish(); });
+}
+// operator pressed stop: leave now (bubble out + exit), wherever we are
+function stopNow() {
+  if (!running || !current) return;
+  const id = ++playId, o = current, g = current.g || layout(o);
+  if (tl) tl.kill();
+  tl = gsap.timeline();
+  if (bub.style.visibility === 'visible') tl.to(bub, { scale: 0.6, opacity: 0, duration: 0.2, ease: 'back.in(2)' });
+  exitTween(tl, g, o);
+  tl.call(() => { if (id === playId) finish(); });
+}
+
+// ---- server link (output mode) ----
+let ws = null;
+function send(m) { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); }
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=render&mode=mascot`);
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.action === 'mascot-preload') { if (!running) setProfile(m.mascot); }
+    else if (m.action === 'mascot') { setProfile(m.mascot); play(m.item); }
+    else if (m.action === 'mascot-stop') stopNow();
+  };
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+
+// ---- lab mode ----
+let labSet = {};
+const fromUI = () => ({ ...labSet, kicker: $('f-kicker').value, text: $('f-text').value.trim() || '…', corner: $('f-corner').value,
+  exit: $('f-exit').value, size: Number($('f-size').value) || 0.9, hold: Number($('f-hold').value) || 0 });
+const fromQuery = () => ({ ...labSet, offX: Number(q.get('x')) || labSet.offX, offY: Number(q.get('y')) || labSet.offY, kicker: q.get('kicker') ?? 'Thông báo', text: q.get('text') || 'FL.THEGOD vừa cán mốc 10 hạ gục!',
+  corner: q.get('corner') || 'br', exit: q.get('exit') || 'slide', size: Number(q.get('size')) || 0.9, hold: Number(q.get('hold')) || 0 });
+if (LAB) {
+  setProfile(null);
+  // use the character set up in the panel when there is one
+  fetch('/api/bootstrap').then((r) => r.json()).then((b) => {
+    const st = b.settings?.mascot || {}; labSet = { offX: st.offX, offY: st.offY, entry: st.entry, bubbleSide: st.bubbleSide, accent: st.accent };
+    if (st.corner) $('f-corner').value = st.corner; if (st.size) $('f-size').value = st.size;
+    const id = st.mascotId; const ok = (b.mascots || []).filter((x) => x.status === 'ready');
+    const mc = ok.find((x) => x.id === id) || ok[0];
+    if (mc && !q.get('src')) setProfile({ src: mc.file, w: mc.w, h: mc.h, cues: mc.cues, box: mc.box, runsFrom: mc.runsFrom, head: mc.head });
+  }).catch(() => {});
+  if (q.get('src')) setProfile({ ...FALLBACK, src: q.get('src') });
+  $('go').onclick = () => play(fromUI());
+  addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') { e.preventDefault(); play(q.has('ui') ? fromUI() : fromQuery()); } });
+  if (q.has('autoplay')) {
+    const go = () => play(fromQuery());
+    vid.addEventListener('canplaythrough', go, { once: true });
+    const rep = Number(q.get('repeat')); if (rep > 0) setInterval(go, rep * 1000);
+  }
+} else {
+  $('ui').remove();
+  connect();
+}
+</script>
+</body>
+</html>
