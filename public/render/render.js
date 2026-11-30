@@ -1,4 +1,4 @@
-// StatCast — output renderer (vMix Web Browser input, 1920x1080, transparent)
+// Tallycast — output renderer (vMix Web Browser input, 1920x1080, transparent)
 // URL: /render/?mode=l3|popup|bug   [&debug=1] [&checker=1] [&safe=1] [&preview=1 (driven by panel via postMessage)]
 (() => {
   const qs = new URLSearchParams(location.search);

@@ -1,4 +1,4 @@
-// StatCast — control panel
+// Tallycast — control panel
 import { kmeans, paletteToKv, suggestDistinct, contrast, loadPixels } from '/shared/palette.js';
 import { mascotLayout, bubbleSpot } from '/shared/mascot-layout.js';
 import { CHARTS, MODES, suggest, resolvePayload, valueColumns, layoutFor, matchAsset, rowMedia, findTeam, teamLogo, findPlayer } from '/shared/resolve.js';

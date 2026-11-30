@@ -1,9 +1,9 @@
 {
-  "name": "statcast",
+  "name": "tallycast",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "StatCast: realtime data graphics for vMix/OBS live streams",
+  "description": "Tallycast: realtime data graphics for vMix/OBS live streams",
   "scripts": { "start": "node server/index.js" },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.1.0",

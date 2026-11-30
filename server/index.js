@@ -1,4 +1,4 @@
-// StatCast — server
+// Tallycast — server
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -1191,7 +1191,7 @@ wss.on('connection', (ws, req) => {
 
 server.requestTimeout = 0; // large video uploads can take longer than Node's default 5 minutes
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\nStatCast đang chạy`);
+  console.log(`\nTallycast đang chạy`);
   console.log(`  Bảng điều khiển : http://localhost:${PORT}/panel/`);
   for (const ip of lanIPs()) console.log(`  Từ máy khác     : http://${ip}:${PORT}/panel/`);
   console.log(`  Link cho vMix   : xem nút "Link Output" trong bảng điều khiển\n`);

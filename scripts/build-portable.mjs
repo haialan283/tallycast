@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const pkg = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8'));
-const name = `StatCast-portable-${pkg.version}${args.has("--ffmpeg") ? "-ffmpeg" : ""}${args.has("--data") ? "-data" : ""}`; // variants never overwrite each other
+const name = `Tallycast-portable-${pkg.version}${args.has("--ffmpeg") ? "-ffmpeg" : ""}${args.has("--data") ? "-data" : ""}`; // variants never overwrite each other
 const DIST = path.resolve(APP, '..', 'dist');
 const OUT = path.join(DIST, name);
 
@@ -47,35 +47,35 @@ if (args.has('--data')) {
 
 const launcher = `@echo off
 chcp 65001 >nul
-title StatCast
+title Tallycast
 cd /d "%~dp0"
 set PORT=4000
 netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul
 if not errorlevel 1 (
-  echo StatCast da chay san tren cong %PORT%. Mo bang dieu khien...
+  echo Tallycast da chay san tren cong %PORT%. Mo bang dieu khien...
   start "" http://localhost:%PORT%/panel/
   timeout /t 3 >nul
   exit /b 0
 )
 start "" /b cmd /c "timeout /t 2 /nobreak >nul & start "" http://localhost:%PORT%/panel/"
-echo Dang chay StatCast. Dong cua so nay de tat.
+echo Dang chay Tallycast. Dong cua so nay de tat.
 "%~dp0runtime\\node.exe" server\\index.js
 echo.
-echo StatCast da dung. Neu loi, chup man hinh cua so nay gui doi ky thuat.
+echo Tallycast da dung. Neu loi, chup man hinh cua so nay gui doi ky thuat.
 pause
 `;
-fs.writeFileSync(path.join(OUT, 'StatCast.cmd'), launcher.replace(/\n/g, '\r\n'));
+fs.writeFileSync(path.join(OUT, 'Tallycast.cmd'), launcher.replace(/\n/g, '\r\n'));
 
-fs.writeFileSync(path.join(OUT, 'HUONG-DAN.txt'), `StatCast ${pkg.version} - ban portable (khong can cai Node.js)
+fs.writeFileSync(path.join(OUT, 'HUONG-DAN.txt'), `Tallycast ${pkg.version} - ban portable (khong can cai Node.js)
 
-1. Giai nen ca thu muc ra o dia (vd. D:\\StatCast). Khong chay truc tiep trong file zip.
-2. Bam dup StatCast.cmd. Bang dieu khien tu mo: http://localhost:4000/panel/
+1. Giai nen ca thu muc ra o dia (vd. D:\\Tallycast). Khong chay truc tiep trong file zip.
+2. Bam dup Tallycast.cmd. Bang dieu khien tu mo: http://localhost:4000/panel/
 3. Lan dau Windows Firewall co the hoi: chon "Allow" (Private network) de may khac trong LAN mo duoc panel / vMix lay link.
 4. vMix: Add Input > Web Browser, dan link tu nut "Link Output", 1920x1080.
 
 Du lieu nam trong thu muc data\\ (db.json + assets). Sao luu = copy thu muc data.
 Nang cap phien ban: giai nen ban moi, copy thu muc data\\ cu sang.
-Doi cong: sua dong "set PORT=4000" trong StatCast.cmd.
+Doi cong: sua dong "set PORT=4000" trong Tallycast.cmd.
 ${args.has('--ffmpeg') ? '' : '\nBan nay khong kem ffmpeg: upload video .mov se bao loi. Cai ffmpeg (winget install Gyan.FFmpeg) hoac dat ffmpeg.exe + ffprobe.exe vao thu muc tools\\.\n'}`.replace(/\n/g, '\r\n'));
 
 const zip = path.join(DIST, `${name}.zip`);

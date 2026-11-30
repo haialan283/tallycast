@@ -1,12 +1,12 @@
-# StatCast: v0.4
+# Tallycast: v0.4
 
-_Tên cũ: LiveChart Studio._
+_Tên cũ: StatCast, LiveChart Studio._
 
 Chart realtime cho livestream: nhập số → gợi ý chart → TAKE lên vMix (L3 / Popup / Bug) theo KV.
 
 ## Chạy
 
-Trên Windows: bấm đúp **`Start-StatCast.cmd`** (lần đầu tự cài thư viện, tự mở bảng điều khiển). Hoặc:
+Trên Windows: bấm đúp **`Start-Tallycast.cmd`** (lần đầu tự cài thư viện, tự mở bảng điều khiển). Hoặc:
 
 ```bash
 npm install
@@ -24,7 +24,7 @@ node scripts/build-portable.mjs --ffmpeg   # kèm ffmpeg.exe + ffprobe.exe (~450
 node scripts/build-portable.mjs --data     # kèm data/ hiện tại (CÓ token FF API trong db.json)
 ```
 
-Ra `../dist/StatCast-portable-<version>/` và file `.zip`, gồm `runtime/node.exe` và `StatCast.cmd`. Giải nén rồi bấm đúp `StatCast.cmd`. Nếu cổng đang bị dùng thì chỉ mở panel. Nếu thư mục `tools/` có `ffmpeg.exe`, server sẽ tự dùng.
+Ra `../dist/Tallycast-portable-<version>/` và file `.zip`, gồm `runtime/node.exe` và `Tallycast.cmd`. Giải nén rồi bấm đúp `Tallycast.cmd`. Nếu cổng đang bị dùng thì chỉ mở panel. Nếu thư mục `tools/` có `ffmpeg.exe`, server sẽ tự dùng.
 
 ## Character: nhân vật thông báo (📣 Character)
 
@@ -109,7 +109,7 @@ Cần server thống kê có endpoint `/api/v1/esports/clash/*`.
 | Nhập liệu tách vai trò | `/panel/?role=data`: chỉ sửa số liệu, không có TAKE/OUT/vMix. Link có trong **Link Output** |
 | Nhật ký hoạt động | Ghi TAKE/UPDATE/OUT, webhook, lỗi nguồn, vMix, kèm nguồn thao tác (panel/streamdeck/webhook). Lưu ở `data/activity.log` |
 | Stream Deck / Companion | GET: `/api/take?id=`, `/api/update?id=`, `/api/out?mode=all` (hoặc `l3`, `popup`, `bug`), `/api/next`. Danh sách link sẵn trong **Link Output** |
-| Launcher | `Start-StatCast.cmd` kiểm tra Node, tự `npm install` lần đầu, mở trình duyệt |
+| Launcher | `Start-Tallycast.cmd` kiểm tra Node, tự `npm install` lần đầu, mở trình duyệt |
 
 ## Có gì từ v0.1
 

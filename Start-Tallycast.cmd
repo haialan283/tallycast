@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title StatCast
+title Tallycast
 cd /d "%~dp0"
 
 where node >nul 2>nul
@@ -17,6 +17,6 @@ if not exist node_modules (
 )
 
 start "" http://localhost:4000/panel/
-echo Dang chay StatCast. Dong cua so nay de tat.
+echo Dang chay Tallycast. Dong cua so nay de tat.
 node server\index.js
 pause

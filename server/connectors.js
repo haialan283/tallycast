@@ -12,7 +12,7 @@ async function csvPath(file) {
   // realpath on both sides: defeats symlinks/junctions and Windows 8.3 short names (C:\USERS~1\...).
   const [real, dataReal] = await Promise.all([fs.realpath(f), fs.realpath(DATA_DIR).catch(() => DATA_DIR)]);
   const rel = path.relative(dataReal.toLowerCase(), real.toLowerCase());
-  if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('Không được đọc file trong thư mục data của StatCast');
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('Không được đọc file trong thư mục data của Tallycast');
   return real;
 }
 
